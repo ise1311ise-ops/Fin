@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Финансы — Учёт расходов</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    :root{
+      --yellow:#F5D54A;
+      --yellow2:#F2C93B;
+      --bg:#F7F7F7;
+      --card:#FFFFFF;
+      --text:#121212;
+      --muted:#8A8A8A;
+      --line:#ECECEC;
+      --shadow: 0 10px 30px rgba(0,0,0,.08);
+      --r:18px;
+      --r2:14px;
+      --safe-b: env(safe-area-inset-bottom);
+      --safe-t: env(safe-area-inset-top);
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, "Noto Sans";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--font);
+      background: var(--bg);
+      color:var(--text);
+    }
+    .app{max-width:980px;margin:0 auto; padding: 0 14px calc(92px + var(--safe-b));}
+
+    /* Header */
+    .hero{
+      background: linear-gradient(180deg, var(--yellow), var(--yellow2));
+      padding: calc(14px + var(--safe-t)) 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+    .heroIn{max-width:980px;margin:0 auto}
+    .heroTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{
+      width:42px;height:42px;border-radius:14px;
+      background: rgba(255,255,255,.92);
+      display:grid;place-items:center;
+      box-shadow: 0 10px 22px rgba(0,0,0,.10);
+      font-weight:900;
+    }
+    .brandTxt .t{font-weight:900;line-height:1.05}
+    .brandTxt .s{font-size:12px;opacity:.8;margin-top:3px}
+    .seg{
+      display:flex; background: rgba(255,255,255,.58);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius: 14px;
+      overflow:hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35);
+    }
+    .seg button{
+      border:0; background: transparent;
+      padding:10px 12px; font-weight:900;
+      cursor:pointer; color:#111;
+      min-width:88px;
+    }
+    .seg button.active{
+      background:#111; color: #fff;
+    }
+
+    .monthRow{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      margin-top:12px;
+    }
+    .monthPick{
+      display:flex;align-items:center;gap:8px;
+      background: rgba(255,255,255,.85);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.08);
+    }
+    .monthPick input{
+      border:0; outline:0; background: transparent;
+      font-weight:900;
+    }
+    .pill{
+      background: rgba(255,255,255,.85);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      box-shadow: 0 10px 22px rgba(0,0,0,.08);
+      font-size:12px;
+      font-weight:800;
+    }
+
+    /* Content cards */
+    .content{padding-top:14px}
+    .card{
+      background: var(--card);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      padding: 14px;
+    }
+    .row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+    .metric{
+      flex: 1 1 180px;
+      background: #fff;
+      border:1px solid var(--line);
+      border-radius: var(--r2);
+      padding: 12px;
+    }
+    .metric .k{font-size:12px;color:var(--muted);font-weight:800}
+    .metric .v{margin-top:8px;font-size:22px;font-weight:1000}
+    .metric .v.bad{color:#d22}
+    .metric .v.good{color:#148a2b}
+
+    /* List */
+    .list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    .item{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding: 12px;
+      border:1px solid var(--line);
+      border-radius: 16px;
+    }
+    .left{display:flex;gap:12px;align-items:center}
+    .iconCircle{
+      width:42px;height:42px;border-radius: 999px;
+      display:grid;place-items:center;
+      background: #F1F1F1;
+      border: 1px solid #E7E7E7;
+      flex:0 0 auto;
+    }
+    .meta .t{font-weight:1000}
+    .meta .d{font-size:12px;color:var(--muted);margin-top:3px}
+    .amt{font-weight:1000;white-space:nowrap}
+    .amt.bad{color:#d22}
+    .amt.good{color:#148a2b}
+    .smallBtn{
+      border:1px solid var(--line);
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-weight:900;
+      cursor:pointer;
+    }
+
+    /* Screens */
+    .screen{display:none}
+    .screen.active{display:block}
+
+    /* Charts */
+    .chartGrid{
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width:860px){ .chartGrid{grid-template-columns:1fr} }
+    canvas{max-width:100%}
+    .catRow{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+      padding: 10px 12px;
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background:#fff;
+      margin-bottom:10px;
+    }
+    .catRow .l{display:flex;gap:10px;align-items:center}
+    .sw{width:10px;height:10px;border-radius:999px;background:#000}
+    .sub{font-size:12px;color:var(--muted);margin-top:2px}
+    .prog{height:8px;border-radius:999px;background:#eee;overflow:hidden;margin-top:8px}
+    .bar{height:100%;width:0;background:#111}
+
+    /* Reports */
+    .reportTop{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding: 12px;
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background:#fff;
+      margin-bottom:12px;
+    }
+    .reportTop .k{font-size:12px;color:var(--muted);font-weight:900}
+    .reportTop .v{font-weight:1000;font-size:18px;margin-top:4px}
+    .reportCard{display:grid;grid-template-columns: 260px 1fr; gap:14px; align-items:center}
+    @media (max-width:680px){ .reportCard{grid-template-columns:1fr} }
+
+    /* Category picker / calculator */
+    .sheetWrap{
+      position:fixed;inset:0; background: rgba(0,0,0,.4);
+      display:none; align-items:flex-end; justify-content:center;
+      z-index: 60;
+      padding: 12px;
+    }
+    .sheet{
+      width:min(980px,100%);
+      background:#fff;
+      border-radius: 22px;
+      border:1px solid var(--line);
+      box-shadow: 0 30px 80px rgba(0,0,0,.25);
+      overflow:hidden;
+    }
+    .sheetHead{
+      background: linear-gradient(180deg, var(--yellow), var(--yellow2));
+      padding: 12px 14px;
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    .sheetHead .ttl{font-weight:1000}
+    .sheetHead .x{
+      border:0;background: rgba(255,255,255,.85);
+      border-radius: 12px; padding:10px 12px; font-weight:1000; cursor:pointer;
+    }
+    .sheetBody{padding: 14px}
+    .amountLine{
+      display:flex;align-items:flex-end;justify-content:space-between;gap:12px;
+      margin-bottom:12px;
+    }
+    .amountShow{
+      font-size:28px;font-weight:1100;letter-spacing:.2px
+    }
+    .noteRow{
+      display:flex;gap:10px;align-items:center;margin:10px 0 12px;
+    }
+    .noteRow input{
+      width:100%; padding: 12px 12px;
+      border-radius: 14px; border:1px solid var(--line);
+      outline:none;
+      font-weight:800;
+    }
+    .dateBtn{
+      border:1px solid var(--line);
+      background:#fff; border-radius:14px;
+      padding: 12px 12px; font-weight:1000; cursor:pointer;
+      white-space:nowrap;
+      display:flex;align-items:center;gap:8px;
+    }
+    .dateBtn input{border:0;outline:0;background:transparent;font-weight:1000}
+    .catGrid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width:560px){ .catGrid{grid-template-columns: repeat(3,1fr)} }
+    .catBtn{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background:#fff;
+      padding: 10px;
+      display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;
+      cursor:pointer;
+    }
+    .catBtn.active{outline: 3px solid rgba(0,0,0,.08); background: rgba(245,213,74,.25)}
+    .catBtn .lbl{font-size:12px;font-weight:1000;text-align:center;line-height:1.1}
+    .kpad{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    .key{
+      border:1px solid var(--line);
+      border-radius: 16px;
+      background:#fff;
+      padding: 16px 10px;
+      font-weight:1100;
+      cursor:pointer;
+      display:grid;place-items:center;
+      user-select:none;
+      font-size:18px;
+    }
+    .key.op{background:#F3F3F3}
+    .key.eq{background: var(--yellow); border-color: rgba(0,0,0,.08)}
+    .saveRow{display:flex;gap:10px;margin-top:12px}
+    .saveRow button{
+      flex:1;
+      border:0;
+      border-radius: 16px;
+      padding: 14px 12px;
+      font-weight:1100;
+      cursor:pointer;
+    }
+    .saveRow .cancel{background:#F3F3F3}
+    .saveRow .save{background:#111;color:#fff}
+
+    /* Bottom nav */
+    .nav{
+      position:fixed;left:0;right:0;bottom:0;z-index:50;
+      padding: 10px 12px calc(10px + var(--safe-b));
+      background: rgba(255,255,255,.92);
+      border-top:1px solid var(--line);
+      backdrop-filter: blur(10px);
+    }
+    .navIn{
+      max-width:980px;margin:0 auto;
+      display:flex;justify-content:space-between;gap:10px;
+      align-items:center;
+    }
+    .tab{
+      flex:1;
+      display:flex;flex-direction:column;gap:6px;
+      align-items:center;justify-content:center;
+      padding: 10px 8px;
+      border-radius: 16px;
+      cursor:pointer;
+      color:#4b4b4b;
+      font-weight:900;
+      font-size:11px;
+    }
+    .tab.active{background: rgba(245,213,74,.35); color:#111}
+    .plus{
+      width:54px;height:54px;border-radius: 999px;
+      background: var(--yellow);
+      display:grid;place-items:center;
+      box-shadow: 0 12px 24px rgba(0,0,0,.12);
+      border:1px solid rgba(0,0,0,.08);
+      cursor:pointer;
+      flex:0 0 auto;
+    }
+
+    /* Toast */
+    .toast{
+      position:fixed;left:50%;bottom: 92px;transform:translateX(-50%);
+      background:#111;color:#fff;
+      padding:10px 12px;border-radius:999px;
+      font-weight:900;font-size:13px;
+      display:none;z-index:80;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="heroIn">
+      <div class="heroTop">
+        <div class="brand">
+          <div class="logo">₽</div>
+          <div class="brandTxt">
+            <div class="t">Денежный менеджер</div>
+            <div class="s" id="hello">Учёт расходов и доходов</div>
+          </div>
+        </div>
+
+        <div class="seg" id="modeSeg" title="Режим: расходы / доходы">
+          <button class="active" data-mode="expense">Расходы</button>
+          <button data-mode="income">Доходы</button>
+        </div>
+      </div>
+
+      <div class="monthRow">
+        <div class="monthPick">
+          <span style="font-weight:1000">📅</span>
+          <input id="month" type="month"/>
+        </div>
+        <div class="pill" id="sumLine">Расходы: 0 ₽ • Доход: 0 ₽</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <div class="content">
+
+      <!-- SCREEN: Records -->
+      <div class="screen active" id="screen-records">
+        <div class="card">
+          <div class="row">
+            <div class="metric">
+              <div class="k">Баланс</div>
+              <div class="v" id="mBalance">0 ₽</div>
+            </div>
+            <div class="metric">
+              <div class="k">Расходы</div>
+              <div class="v bad" id="mExpense">0 ₽</div>
+            </div>
+            <div class="metric">
+              <div class="k">Доходы</div>
+              <div class="v good" id="mIncome">0 ₽</div>
+            </div>
+          </div>
+
+          <div class="list" id="txList"></div>
+        </div>
+      </div>
+
+      <!-- SCREEN: Charts -->
+      <div class="screen" id="screen-charts">
+        <div class="card">
+          <div class="chartGrid">
+            <div style="display:grid;place-items:center">
+              <canvas id="donut" width="420" height="420"></canvas>
+            </div>
+
+            <div>
+              <div style="font-weight:1100;margin-bottom:10px">Категории</div>
+              <div id="catList"></div>
+              <div style="font-size:12px;color:var(--muted);font-weight:800;line-height:1.35;margin-top:10px">
+                Кольцо показывает распределение <b>расходов</b> (в режиме «Расходы») или <b>доходов</b>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN: Reports -->
+      <div class="screen" id="screen-reports">
+        <div class="card">
+          <div class="reportTop">
+            <div>
+              <div class="k">Этот месяц</div>
+              <div class="v" id="repMonth">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="k">Расходы / Доход</div>
+              <div class="v" id="repSum">0 / 0</div>
+            </div>
+          </div>
+
+          <div class="card" style="box-shadow:none;border:1px solid var(--line); background:#fff">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">
+              <div style="font-weight:1100">Месячный бюджет</div>
+              <button class="smallBtn" id="btnBudget">⚙ Параметр</button>
+            </div>
+
+            <div class="reportCard">
+              <div style="display:grid;place-items:center">
+                <canvas id="budgetRing" width="260" height="260"></canvas>
+              </div>
+              <div>
+                <div style="display:grid;gap:10px">
+                  <div class="item" style="border-radius:16px">
+                    <div class="left">
+                      <div class="iconCircle" style="background:#fff7d1">
+                        <!-- wallet icon -->
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h10A2.5 2.5 0 0 1 19 7.5V8h-2.5A2.5 2.5 0 0 0 14 10.5v3A2.5 2.5 0 0 0 16.5 16H19v.5A2.5 2.5 0 0 1 16.5 19h-10A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="#111" stroke-width="2"/>
+                          <path d="M14 10.5A2.5 2.5 0 0 1 16.5 8H21v8h-4.5A2.5 2.5 0 0 1 14 13.5v-3Z" stroke="#111" stroke-width="2"/>
+                          <circle cx="17.5" cy="12" r="1" fill="#111"/>
+                        </svg>
+                      </div>
+                      <div class="meta">
+                        <div class="t">Остаток средств</div>
+                        <div class="d">Бюджет − Расходы</div>
+                      </div>
+                    </div>
+                    <div class="amt" id="budgetLeft">0 ₽</div>
+                  </div>
+
+                  <div class="item" style="border-radius:16px">
+                    <div class="left">
+                      <div class="iconCircle">
+                        <!-- target icon -->
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                          <circle cx="12" cy="12" r="8" stroke="#111" stroke-width="2"/>
+                          <circle cx="12" cy="12" r="4" stroke="#111" stroke-width="2"/>
+                          <circle cx="12" cy="12" r="1.2" fill="#111"/>
+                        </svg>
+                      </div>
+                      <div class="meta">
+                        <div class="t">Бюджет</div>
+                        <div class="d">На месяц</div>
+                      </div>
+                    </div>
+                    <div class="amt" id="budgetTotal">0 ₽</div>
+                  </div>
+
+                  <div class="item" style="border-radius:16px">
+                    <div class="left">
+                      <div class="iconCircle" style="background:#ffecec">
+                        <!-- expense icon -->
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                          <path d="M7 7h10l-1 12H8L7 7Z" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+                          <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="#111" stroke-width="2"/>
+                          <path d="M10 11v6M14 11v6" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+                        </svg>
+                      </div>
+                      <div class="meta">
+                        <div class="t">Расходы</div>
+                        <div class="d">За месяц</div>
+                      </div>
+                    </div>
+                    <div class="amt bad" id="budgetSpent">0 ₽</div>
+                  </div>
+                </div>
+
+                <div style="font-size:12px;color:var(--muted);font-weight:800;line-height:1.35">
+                  Настрой «Бюджет» в параметрах. Кольцо показывает, сколько осталось.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- SCREEN: Me -->
+      <div class="screen" id="screen-me">
+        <div class="card">
+          <div style="font-weight:1100;margin-bottom:8px">Я</div>
+          <div style="font-size:12px;color:var(--muted);font-weight:800;line-height:1.35">
+            Пока без аккаунта и синхронизации — всё хранится локально на телефоне.
+            Когда подключим бэкенд, добавим облако по Telegram ID.
+          </div>
+
+          <div style="display:grid;gap:10px;margin-top:12px">
+            <div class="item">
+              <div class="left">
+                <div class="iconCircle">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="#111" stroke-width="2"/>
+                    <path d="M4 20a8 8 0 0 1 16 0" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="meta">
+                  <div class="t">Экспорт данных</div>
+                  <div class="d">Скопировать JSON в буфер</div>
+                </div>
+              </div>
+              <button class="smallBtn" id="btnExport">Экспорт</button>
+            </div>
+
+            <div class="item">
+              <div class="left">
+                <div class="iconCircle">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3v12" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8 7l4-4 4 4" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M4 21h16" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <div class="meta">
+                  <div class="t">Импорт данных</div>
+                  <div class="d">Вставить JSON</div>
+                </div>
+              </div>
+              <button class="smallBtn" id="btnImport">Импорт</button>
+            </div>
+
+            <div class="item">
+              <div class="left">
+                <div class="iconCircle" style="background:#fff3f3">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <path d="M6 7h12" stroke="#111" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" stroke="#111" stroke-width="2"/>
+                    <path d="M8 7l1 14h6l1-14" stroke="#111" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div class="meta">
+                  <div class="t">Сбросить всё</div>
+                  <div class="d">Удалит все записи</div>
+                </div>
+              </div>
+              <button class="smallBtn" id="btnWipe">Сброс</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Add Sheet -->
+  <div class="sheetWrap" id="sheetWrap">
+    <div class="sheet">
+      <div class="sheetHead">
+        <button class="x" id="sheetCancel">Отмена</button>
+        <div class="ttl" id="sheetTitle">Добавить</div>
+        <button class="x" id="sheetEditToggle">Редактировать</button>
+      </div>
+
+      <div class="sheetBody">
+        <div class="amountLine">
+          <div class="amountShow" id="calcDisplay">0</div>
+          <div class="dateBtn" title="Дата">
+            <span>🗓</span>
+            <input id="txDate" type="date"/>
+          </div>
+        </div>
+
+        <div class="noteRow">
+          <input id="txNote" placeholder="Памятка: Введите памятку..." />
+        </div>
+
+        <div class="catGrid" id="catGrid"></div>
+
+        <div class="kpad" id="kpad"></div>
+
+        <div class="saveRow">
+          <button class="cancel" id="btnSheetClose">Закрыть</button>
+          <button class="save" id="btnSheetSave">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget settings -->
+  <div class="sheetWrap" id="budgetWrap">
+    <div class="sheet">
+      <div class="sheetHead">
+        <button class="x" id="budgetClose">Закрыть</button>
+        <div class="ttl">Параметр</div>
+        <button class="x" id="budgetSave">Сохранить</button>
+      </div>
+      <div class="sheetBody">
+        <div class="card" style="box-shadow:none;border:1px solid var(--line)">
+          <div style="font-weight:1100;margin-bottom:8px">Месячный бюджет</div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <input id="budgetInput" type="number" inputmode="decimal"
+              style="flex:1;min-width:200px;padding:12px;border-radius:14px;border:1px solid var(--line);font-weight:1000"
+              placeholder="Напр. 5000" />
+            <div style="font-size:12px;color:var(--muted);font-weight:900">Валюта: ₽ (пока фикс)</div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);font-weight:800;line-height:1.35;margin-top:10px">
+            Позже подключим бэкенд и синхронизацию. Сейчас параметры сохраняются локально.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import -->
+  <div class="sheetWrap" id="importWrap">
+    <div class="sheet">
+      <div class="sheetHead">
+        <button class="x" id="importClose">Закрыть</button>
+        <div class="ttl">Импорт</div>
+        <button class="x" id="importGo">Импортировать</button>
+      </div>
+      <div class="sheetBody">
+        <textarea id="importText" style="width:100%;min-height:220px;padding:12px;border-radius:14px;border:1px solid var(--line);font-weight:800"
+          placeholder='Вставь JSON сюда...'></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Bottom Nav -->
+  <div class="nav">
+    <div class="navIn">
+      <div class="tab active" data-screen="records">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M7 3h10v18H7V3Z" stroke="currentColor" stroke-width="2"/><path d="M9 7h6M9 11h6M9 15h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Записи
+      </div>
+      <div class="tab" data-screen="charts">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v9l7.8 4.5A9 9 0 1 1 12 3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Графики
+      </div>
+
+      <div class="plus" id="plusBtn" title="Добавить">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M12 5v14M5 12h14" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="tab" data-screen="reports">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 3h12v18H6V3Z" stroke="currentColor" stroke-width="2"/><path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Отчёты
+      </div>
+      <div class="tab" data-screen="me">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="currentColor" stroke-width="2"/><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Я
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Telegram
+  const tg = window.Telegram?.WebApp;
+  try{
+    tg?.ready(); tg?.expand();
+    const u = tg?.initDataUnsafe?.user;
+    if(u?.first_name) document.getElementById("hello").textContent = "Привет, " + u.first_name + " 👋";
+  }catch(e){}
+
+  // State
+  const K = "fin_yellow_v1";
+
+  const DEFAULT_CATS = [
+    {k:"Покупка",    c:"#f6d44d", ic:"cart"},
+    {k:"Еда",        c:"#ffd6d6", ic:"food"},
+    {k:"телефон",    c:"#dff3ff", ic:"phone"},
+    {k:"Развлечения",c:"#e6ddff", ic:"game"},
+    {k:"Образование",c:"#e8ffe8", ic:"book"},
+    {k:"Красота",    c:"#ffe1f3", ic:"spark"},
+    {k:"Спорт",      c:"#d7fff5", ic:"sport"},
+    {k:"Социальное", c:"#e9ecff", ic:"users"},
+    {k:"Транспорт",  c:"#e7f7ff", ic:"bus"},
+    {k:"Одежда",     c:"#fff3d6", ic:"shirt"},
+    {k:"Автомобиль", c:"#e9f0ff", ic:"car"},
+    {k:"Вино",       c:"#ffe7d6", ic:"wine"},
+    {k:"Сигарета",   c:"#f0f0f0", ic:"smoke"},
+    {k:"Электроника",c:"#fff7d1", ic:"chip"},
+    {k:"Путешествия",c:"#e2fff0", ic:"plane"},
+    {k:"Здоровье",   c:"#e8ffef", ic:"med"},
+    {k:"Домашний\nпитомец", c:"#e6fff9", ic:"pet"},
+    {k:"Ремонт",     c:"#f1f1f1", ic:"tool"},
+    {k:"Дом",        c:"#f3efff", ic:"home"},
+    {k:"Другое",     c:"#f3f3f3", ic:"dots"},
+  ];
+
+  const defaultState = () => ({
+    currency: "₽",
+    mode: "expense",
+    budgetTotal: 5000,
+    cats: DEFAULT_CATS,
+    tx: [] // {id, type(expense|income), amount, cat, date, note}
+  });
+
+  let state = load();
+
+  const $ = (id)=>document.getElementById(id);
+  const pad2 = (x)=>String(x).padStart(2,"0");
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${pad2(now.getMonth()+1)}`;
+  $("month").value = currentMonth;
+  $("txDate").value = new Date().toISOString().slice(0,10);
+
+  let activeScreen = "records";
+  let editingId = null;
+
+  // Helpers
+  function load(){
+    try{
+      const raw = localStorage.getItem(K);
+      if(!raw) return defaultState();
+      const s = JSON.parse(raw);
+      // migrate
+      if(!s.cats) s.cats = DEFAULT_CATS;
+      if(!s.tx) s.tx = [];
+      if(!s.mode) s.mode = "expense";
+      if(!s.currency) s.currency = "₽";
+      if(typeof s.budgetTotal !== "number") s.budgetTotal = 5000;
+      return s;
+    }catch(e){
+      return defaultState();
+    }
+  }
+  function save(){ localStorage.setItem(K, JSON.stringify(state)); }
+  function uid(){ return Math.random().toString(16).slice(2)+Date.now().toString(16); }
+  function monthKey(d){ return (d||"").slice(0,7); }
+  function fmt(n){
+    const x = Math.round((Number(n)||0)*100)/100;
+    const s = x.toFixed(x%1?2:0).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return `${s} ${state.currency}`;
+  }
+  function toast(t){
+    const el = $("toast");
+    el.textContent = t;
+    el.style.display = "block";
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(()=> el.style.display="none", 1600);
+  }
+
+  // Seg mode
+  const seg = $("modeSeg");
+  seg.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      seg.querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      state.mode = b.dataset.mode;
+      save();
+      render();
+    });
+  });
+  // initial seg
+  seg.querySelectorAll("button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.mode === state.mode);
+  });
+
+  // Bottom nav
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=> setScreen(t.dataset.screen));
+  });
+  function setScreen(s){
+    activeScreen = s;
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active", t.dataset.screen===s));
+    document.querySelectorAll(".screen").forEach(sc=>sc.classList.remove("active"));
+    $("screen-"+s).classList.add("active");
+    render();
+  }
+
+  // Sheet open/close
+  const sheetWrap = $("sheetWrap");
+  function openSheet(){
+    editingId = null;
+    $("sheetTitle").textContent = state.mode === "expense" ? "Расход" : "Доход";
+    $("sheetEditToggle").textContent = "Редактировать";
+    $("txNote").value = "";
+    setCalc("0");
+    buildCatGrid();
+    sheetWrap.style.display = "flex";
+    document.body.style.overflow = "hidden";
+  }
+  function closeSheet(){
+    sheetWrap.style.display = "none";
+    document.body.style.overflow = "";
+  }
+  $("plusBtn").addEventListener("click", openSheet);
+  $("btnSheetClose").addEventListener("click", closeSheet);
+  $("sheetCancel").addEventListener("click", closeSheet);
+  sheetWrap.addEventListener("click",(e)=>{ if(e.target.id==="sheetWrap") closeSheet(); });
+
+  // Budget sheet
+  const budgetWrap = $("budgetWrap");
+  $("btnBudget").addEventListener("click", ()=>{
+    $("budgetInput").value = state.budgetTotal || 0;
+    budgetWrap.style.display="flex";
+    document.body.style.overflow="hidden";
+  });
+  $("budgetClose").addEventListener("click", ()=>{ budgetWrap.style.display="none"; document.body.style.overflow=""; });
+  budgetWrap.addEventListener("click",(e)=>{ if(e.target.id==="budgetWrap"){ budgetWrap.style.display="none"; document.body.style.overflow=""; }});
+  $("budgetSave").addEventListener("click", ()=>{
+    const v = Number($("budgetInput").value);
+    if(!v || v<=0){ toast("Введите бюджет"); return; }
+    state.budgetTotal = v;
+    save();
+    toast("Сохранено");
+    budgetWrap.style.display="none"; document.body.style.overflow="";
+    render();
+  });
+
+  // Import
+  const importWrap = $("importWrap");
+  $("btnImport").addEventListener("click", ()=>{
+    $("importText").value="";
+    importWrap.style.display="flex"; document.body.style.overflow="hidden";
+  });
+  $("importClose").addEventListener("click", ()=>{ importWrap.style.display="none"; document.body.style.overflow=""; });
+  importWrap.addEventListener("click",(e)=>{ if(e.target.id==="importWrap"){ importWrap.style.display="none"; document.body.style.overflow=""; }});
+  $("importGo").addEventListener("click", ()=>{
+    try{
+      const obj = JSON.parse($("importText").value.trim());
+      if(!obj || !obj.tx || !obj.cats) throw new Error("bad");
+      state = obj;
+      save();
+      toast("Импортировано");
+      importWrap.style.display="none"; document.body.style.overflow="";
+      // update seg
+      seg.querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.mode===state.mode));
+      render();
+    }catch(e){
+      toast("Некорректный JSON");
+    }
+  });
+
+  // Export
+  $("btnExport").addEventListener("click", ()=>{
+    const data = JSON.stringify(state, null, 2);
+    navigator.clipboard?.writeText(data).then(()=> toast("JSON скопирован")).catch(()=> prompt("Скопируй JSON:", data));
+  });
+
+  // Wipe
+  $("btnWipe").addEventListener("click", ()=>{
+    if(!confirm("Сбросить всё?")) return;
+    state = defaultState();
+    save();
+    toast("Сброшено");
+    // reset seg
+    seg.querySelectorAll("button").forEach(b=>b.classList.toggle("active", b.dataset.mode===state.mode));
+    render();
+  });
+
+  // Month change
+  $("month").addEventListener("change", render);
+
+  // Calculator
+  let expr = "0";
+  function setCalc(v){ expr = v; $("calcDisplay").textContent = v; }
+  function calcEval(s){
+    try{
+      // safe-ish: only digits, dot, ops, spaces
+      if(!/^[0-9+\-*/. ]+$/.test(s)) return null;
+      // prevent weird sequences
+      const cleaned = s.replace(/--/g, "+").replace(/\s+/g," ").trim();
+      // eslint-disable-next-line no-new-func
+      const res = Function("return ("+cleaned+")")();
+      if(!isFinite(res)) return null;
+      return Math.round(res*100)/100;
+    }catch(e){ return null; }
+  }
+
+  // Keypad build
+  const kpad = $("kpad");
+  const keys = [
+    "7","8","9","⌫",
+    "4","5","6","+",
+    "1","2","3","-",
+    ".","0","×","="
+  ];
+  keys.forEach(k=>{
+    const b = document.createElement("div");
+    b.className = "key";
+    if(["+","-","=","⌫","×"].includes(k)) b.classList.add("op");
+    if(k==="=") b.classList.add("eq");
+    b.textContent = k;
+    b.addEventListener("click", ()=> onKey(k));
+    kpad.appendChild(b);
+  });
+
+  function onKey(k){
+    if(k==="⌫"){
+      expr = expr.length<=1 ? "0" : expr.slice(0,-1);
+      $("calcDisplay").textContent = expr;
+      return;
+    }
+    if(k==="×") k="*";
+    if(k==="="){
+      const r = calcEval(expr);
+      if(r===null){ toast("Ошибка"); return; }
+      setCalc(String(r));
+      return;
+    }
+    // append
+    if(expr==="0" && /[0-9.]/.test(k)) expr = k;
+    else expr += k;
+    $("calcDisplay").textContent = expr.replace(/\*/g,"×");
+  }
+
+  // Category grid
+  let selectedCat = null;
+  function buildCatGrid(){
+    const grid = $("catGrid");
+    grid.innerHTML = "";
+    const cats = state.cats;
+    // pick default cat by mode
+    const first = cats[0]?.k || "Другое";
+    selectedCat = selectedCat || first;
+
+    cats.forEach((cObj, idx)=>{
+      const b = document.createElement("div");
+      b.className = "catBtn";
+      b.dataset.cat = cObj.k;
+      b.classList.toggle("active", cObj.k===selectedCat);
+
+      b.innerHTML = `
+        <div class="iconCircle" style="width:44px;height:44px;background:${cObj.c}">
+          ${iconSvg(cObj.ic)}
+        </div>
+        <div class="lbl">${escapeHtml(cObj.k)}</div>
+      `;
+      b.addEventListener("click", ()=>{
+        selectedCat = cObj.k;
+        grid.querySelectorAll(".catBtn").forEach(x=>x.classList.toggle("active", x.dataset.cat===selectedCat));
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  // Save transaction
+  $("btnSheetSave").addEventListener("click", ()=>{
+    const raw = $("calcDisplay").textContent.replace(/×/g,"*");
+    const val = calcEval(raw);
+    if(val===null || val<=0){ toast("Введите сумму"); return; }
+    const date = $("txDate").value || new Date().toISOString().slice(0,10);
+    const note = $("txNote").value.trim();
+
+    const tx = {
+      id: uid(),
+      type: state.mode,
+      amount: val,
+      cat: selectedCat || "Другое",
+      date,
+      note
+    };
+    state.tx.unshift(tx);
+    save();
+    toast("Добавлено");
+    closeSheet();
+    render();
+  });
+
+  // Tap on item to quick edit/delete (simple)
+  function editTx(id){
+    const t = state.tx.find(x=>x.id===id);
+    if(!t) return;
+    const act = prompt("Действие: edit / del", "edit");
+    if(act==="del"){
+      state.tx = state.tx.filter(x=>x.id!==id);
+      save(); toast("Удалено"); render(); return;
+    }
+    if(act==="edit"){
+      const n = prompt("Новая сумма:", String(t.amount));
+      const v = Number(n);
+      if(!v || v<=0){ toast("Отмена"); return; }
+      t.amount = v;
+      save(); toast("Сохранено"); render();
+    }
+  }
+
+  // Render all
+  function render(){
+    const m = $("month").value || currentMonth;
+    const txMonth = state.tx.filter(t=>monthKey(t.date)===m);
+    const income = txMonth.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+    const expense = txMonth.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+    const bal = income - expense;
+
+    $("mIncome").textContent = fmt(income);
+    $("mExpense").textContent = fmt(expense);
+    $("mBalance").textContent = fmt(bal);
+    $("mBalance").classList.toggle("bad", bal<0);
+    $("mBalance").classList.toggle("good", bal>=0);
+
+    $("sumLine").textContent = `Расходы: ${fmt(expense)} • Доход: ${fmt(income)}`;
+    $("repMonth").textContent = m;
+    $("repSum").textContent = `${Math.round(expense)} / ${Math.round(income)}`;
+
+    renderList(txMonth);
+    renderDonut(txMonth);
+    renderBudgetRing(expense);
+  }
+
+  function renderList(txMonth){
+    const list = $("txList");
+    list.innerHTML = "";
+    if(txMonth.length===0){
+      const d = document.createElement("div");
+      d.style.fontSize="12px";
+      d.style.color="var(--muted)";
+      d.style.fontWeight="900";
+      d.textContent = "Пока нет записей. Нажми + чтобы добавить.";
+      list.appendChild(d);
+      return;
+    }
+
+    // show grouped by day (simple)
+    txMonth.slice().sort((a,b)=>b.date.localeCompare(a.date)).forEach(t=>{
+      const catObj = state.cats.find(c=>c.k===t.cat) || {c:"#f1f1f1", ic:"dots"};
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="left">
+          <div class="iconCircle" style="background:${catObj.c}">${iconSvg(catObj.ic)}</div>
+          <div class="meta">
+            <div class="t">${escapeHtml(t.cat.replace("\n"," "))}</div>
+            <div class="d">${t.date}${t.note ? " • "+escapeHtml(t.note) : ""}</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="amt ${t.type==="income"?"good":"bad"}">${t.type==="income"?"+":"-"} ${fmt(t.amount)}</div>
+          <button class="smallBtn" data-id="${t.id}">…</button>
+        </div>
+      `;
+      el.querySelector("button[data-id]").addEventListener("click", ()=> editTx(t.id));
+      list.appendChild(el);
+    });
+  }
+
+  // Donut chart
+  const donut = $("donut");
+  const dctx = donut.getContext("2d");
+
+  function renderDonut(txMonth){
+    // current mode chart
+    const mode = state.mode;
+    const map = {};
+    txMonth.filter(t=>t.type===mode).forEach(t=>{
+      map[t.cat] = (map[t.cat]||0) + t.amount;
+    });
+    const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+    const total = entries.reduce((s,[,v])=>s+v,0);
+
+    drawDonut(entries, total);
+
+    // list
+    const catList = $("catList");
+    catList.innerHTML = "";
+    if(!entries.length){
+      catList.innerHTML = `<div style="font-size:12px;color:var(--muted);font-weight:900">Нет данных для графика.</div>`;
+      return;
+    }
+
+    entries.forEach(([cat,val])=>{
+      const catObj = state.cats.find(c=>c.k===cat) || {c:"#111", ic:"dots"};
+      const pct = total ? (val/total*100) : 0;
+
+      const row = document.createElement("div");
+      row.className = "catRow";
+      row.innerHTML = `
+        <div class="l">
+          <div class="iconCircle" style="width:40px;height:40px;background:${catObj.c}">${iconSvg(catObj.ic)}</div>
+          <div style="min-width:160px">
+            <div style="font-weight:1100">${escapeHtml(cat.replace("\n"," "))}</div>
+            <div class="sub">${pct.toFixed(0)}% • ${fmt(val)}</div>
+            <div class="prog"><div class="bar" style="width:${pct}%; background:#111"></div></div>
+          </div>
+        </div>
+        <div style="font-weight:1100">${Math.round(val)}</div>
+      `;
+      catList.appendChild(row);
+    });
+  }
+
+  function drawDonut(entries, total){
+    const size = Math.min(donut.clientWidth || 420, 420);
+    const dpr = window.devicePixelRatio || 1;
+    donut.width = Math.floor(size*dpr);
+    donut.height= Math.floor(size*dpr);
+    dctx.setTransform(dpr,0,0,dpr,0,0);
+    dctx.clearRect(0,0,size,size);
+
+    const cx=size/2, cy=size/2;
+    const r=size*0.33;
+    const w=size*0.11;
+
+    // base ring
+    dctx.beginPath();
+    dctx.arc(cx,cy,r,0,Math.PI*2);
+    dctx.lineWidth = w;
+    dctx.strokeStyle = "#eee";
+    dctx.stroke();
+
+    if(!entries.length || !total){
+      centerText("0", state.mode==="expense"?"расходов":"доходов");
+      return;
+    }
+
+    let a0 = -Math.PI/2;
+    entries.forEach(([cat,val])=>{
+      const catObj = state.cats.find(c=>c.k===cat) || {c:"#111"};
+      const a = (val/total)*Math.PI*2;
+      dctx.beginPath();
+      dctx.arc(cx,cy,r,a0,a0+a);
+      dctx.lineWidth = w;
+      dctx.strokeStyle = catObj.c;
+      dctx.lineCap = "round";
+      dctx.stroke();
+      a0 += a;
+    });
+
+    centerText(String(Math.round(total)), state.mode==="expense"?"расходов":"доходов");
+  }
+
+  function centerText(top,bottom){
+    const size = Math.min(donut.clientWidth || 420, 420);
+    const cx=size/2, cy=size/2;
+    dctx.textAlign="center";
+    dctx.fillStyle="#111";
+    dctx.font="1100 30px "+getComputedStyle(document.body).fontFamily;
+    dctx.fillText(top, cx, cy+6);
+    dctx.fillStyle="#777";
+    dctx.font="900 12px "+getComputedStyle(document.body).fontFamily;
+    dctx.fillText(bottom, cx, cy+28);
+  }
+
+  // Budget ring (reports)
+  const br = $("budgetRing");
+  const bctx = br.getContext("2d");
+
+  function renderBudgetRing(expense){
+    const total = Number(state.budgetTotal)||0;
+    const left = Math.max(0, total - expense);
+    $("budgetLeft").textContent = fmt(left);
+    $("budgetTotal").textContent = fmt(total);
+    $("budgetSpent").textContent = fmt(expense);
+
+    const size = Math.min(br.clientWidth || 260, 260);
+    const dpr = window.devicePixelRatio || 1;
+    br.width = Math.floor(size*dpr);
+    br.height= Math.floor(size*dpr);
+    bctx.setTransform(dpr,0,0,dpr,0,0);
+    bctx.clearRect(0,0,size,size);
+
+    const cx=size/2, cy=size/2;
+    const r=size*0.33;
+    const w=size*0.10;
+
+    // base
+    bctx.beginPath();
+    bctx.arc(cx,cy,r,0,Math.PI*2);
+    bctx.lineWidth=w;
+    bctx.strokeStyle="#eee";
+    bctx.stroke();
+
+    if(total<=0){
+      ringText("0%", "Balance");
+      return;
+    }
+
+    const pct = Math.max(0, Math.min(1, left/total)); // remaining
+    const a = pct * Math.PI*2;
+
+    bctx.beginPath();
+    bctx.arc(cx,cy,r,-Math.PI/2, -Math.PI/2 + a);
+    bctx.lineWidth=w;
+    bctx.strokeStyle= "rgba(245,213,74,1)";
+    bctx.lineCap="round";
+    bctx.stroke();
+
+    ringText((pct*100).toFixed(2)+"%", "Balance");
+  }
+
+  function ringText(top,bottom){
+    const size = Math.min(br.clientWidth || 260, 260);
+    const cx=size/2, cy=size/2;
+    bctx.textAlign="center";
+    bctx.fillStyle="#111";
+    bctx.font="1100 26px "+getComputedStyle(document.body).fontFamily;
+    bctx.fillText(top, cx, cy+4);
+    bctx.fillStyle="#777";
+    bctx.font="900 12px "+getComputedStyle(document.body).fontFamily;
+    bctx.fillText(bottom, cx, cy+26);
+  }
+
+  // Icons (inline SVG)
+  function iconSvg(name){
+    const common = `stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+    switch(name){
+      case "cart": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M6 6h15l-2 8H7L6 6Z"/><path ${common} d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5" fill="#111"/><circle cx="18" cy="20" r="1.5" fill="#111"/></svg>`;
+      case "food": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M4 3v8a3 3 0 0 0 3 3v7"/><path ${common} d="M8 3v8"/><path ${common} d="M12 3v7a3 3 0 0 0 6 0V3"/><path ${common} d="M18 3v18"/></svg>`;
+      case "phone": return `<svg width="22" height="22" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" ${common}/><path ${common} d="M11 18h2"/></svg>`;
+      case "game": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M7 9h10l2 6a3 3 0 0 1-3 4h-1l-2-2H9l-2 2H6a3 3 0 0 1-3-4l2-6Z"/><path ${common} d="M8 13h4"/><path ${common} d="M10 11v4"/><circle cx="16.5" cy="13" r="1" fill="#111"/><circle cx="18.5" cy="12" r="1" fill="#111"/></svg>`;
+      case "book": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 0-2 2V4Z"/><path ${common} d="M6 18h10"/></svg>`;
+      case "spark": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M12 3l1.5 5L19 10l-5.5 2L12 17l-1.5-5L5 10l5.5-2L12 3Z"/></svg>`;
+      case "sport": return `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" ${common}/><path ${common} d="M4.5 9.5c4 0 5-3 7.5-5.5M19.5 14.5c-4 0-5 3-7.5 5.5"/></svg>`;
+      case "users": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M16 21a6 6 0 0 0-12 0"/><path ${common} d="M12 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z"/><path ${common} d="M20 21a5 5 0 0 0-4-4.8"/></svg>`;
+      case "bus": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M6 3h12v14H6V3Z"/><path ${common} d="M6 11h12"/><circle cx="8" cy="18.5" r="1.3" fill="#111"/><circle cx="16" cy="18.5" r="1.3" fill="#111"/></svg>`;
+      case "shirt": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M8 5 12 3l4 2 3 3-3 2v11H8V10L5 8l3-3Z"/></svg>`;
+      case "car": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M5 16l1.5-6h11L19 16H5Z"/><path ${common} d="M7 10 8.5 7h7L17 10"/><circle cx="8" cy="16" r="1.5" fill="#111"/><circle cx="16" cy="16" r="1.5" fill="#111"/></svg>`;
+      case "wine": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M8 3h8v5a4 4 0 0 1-8 0V3Z"/><path ${common} d="M12 12v8"/><path ${common} d="M8 21h8"/></svg>`;
+      case "smoke": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M3 16h14"/><path ${common} d="M17 16h4v3H3v-3"/><path ${common} d="M15 16c0-2 2-2 2-4s-2-2-2-4"/></svg>`;
+      case "chip": return `<svg width="22" height="22" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" ${common}/><path ${common} d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg>`;
+      case "plane": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M3 12l18-7-7 18-3-8-8-3Z"/><path ${common} d="M11 15l-2 2"/></svg>`;
+      case "med": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M10 3h4v4h4v4h-4v4h-4v-4H6V7h4V3Z"/></svg>`;
+      case "pet": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M12 18c3 0 5-2 5-4s-1-4-5-4-5 2-5 4 2 4 5 4Z"/><circle cx="7" cy="10" r="1.2" fill="#111"/><circle cx="17" cy="10" r="1.2" fill="#111"/><circle cx="9" cy="7" r="1.2" fill="#111"/><circle cx="15" cy="7" r="1.2" fill="#111"/></svg>`;
+      case "tool": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M14 7l3 3-9 9H5v-3l9-9Z"/><path ${common} d="M13 6a3 3 0 0 0 4 4"/></svg>`;
+      case "home": return `<svg width="22" height="22" viewBox="0 0 24 24"><path ${common} d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-9.5Z"/></svg>`;
+      default: return `<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="7" cy="12" r="1.5" fill="#111"/><circle cx="12" cy="12" r="1.5" fill="#111"/><circle cx="17" cy="12" r="1.5" fill="#111"/></svg>`;
+    }
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  // init
+  render();
+
+})();
+</script>
+
+</body>
+        </html>
